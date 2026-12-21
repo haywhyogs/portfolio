@@ -1,0 +1,80 @@
+---
+title: "Postmortem: Payments Worker Down (Northstar)"
+date: "2026-11-30"
+service: "payments-worker"
+severity: "Critical"
+status: "Resolved"
+tags: ["reliability", "azure-monitor", "aks", "incident-drill", "postmortem"]
+---
+
+## Summary
+
+The payments worker, the part of the system that credits the person receiving a transfer, was stopped on
+purpose in the middle of a transfer. This was a planned drill to prove two things: that no money is lost or
+doubled when the worker fails, and that the alert actually fires.
+
+The payment stayed safely pending, the alert fired after 4 minutes, the worker was restored, and the payment
+completed exactly once.
+
+## Impact
+
+- One $250 payment stayed pending for about 6 minutes
+- The sender was debited once and the receiver credited once
+- No money was lost and nothing was charged twice
+- Other parts of the system (sign-in, balances, new payments) kept working
+
+## Timeline
+
+| Time | Event |
+|---|---|
+| 12:38 | Worker scaled from 1 to 0 on purpose |
+| 12:39 | Customer sends $250. The payment is accepted and shows Pending |
+| 12:39 | The payment, the debit and an outbox message are saved in one database transaction |
+| 12:42 | Alert fires: "payments-dev: worker is down" (Sev 1), emailed to on-call |
+| 12:43 | `kubectl get deployments` shows the worker at 0/0: scaled down, not crashing |
+| 12:44 | Worker scaled back to 1 |
+| 12:45 | The queued payment is processed and shows Completed |
+| 13:02 | Alert resolves on its own |
+
+## Detection
+
+Container insights sends a snapshot of running pods to Log Analytics every 5 minutes. A log search alert checks
+the latest snapshot every 5 minutes and fires when no worker pod is running. Time to detect: 4 minutes.
+
+The first version of this alert counted pods over a 10-minute window, and an earlier test showed it firing about
+19 minutes late. Changing it to look only at the latest snapshot fixed that. Without the drill, I wouldn't have
+known.
+
+## Root cause
+
+The worker deployment was scaled to zero replicas, deliberately, for the drill. In a real incident the same
+symptom could come from a crash, a bad release, or someone scaling it down by mistake. The deployment status
+tells them apart: `0/0` means someone wanted zero, while `0/1` means it should be running but can't.
+
+## Why no money was lost or doubled
+
+- **One transaction:** the payment, the sender's debit and an outbox message are saved together, or not at all.
+- **A queue that waits:** the message sat safely in Service Bus until the worker came back.
+- **An idempotent worker:** before crediting, the worker checks whether that payment ID was already applied, so a
+  message delivered twice can't credit twice.
+
+Service Bus delivers messages at least once. Correctness comes from the database design, not from the queue.
+
+## What went well
+
+- The alert fired within 4 minutes and named the problem clearly
+- Two commands found the cause in under a minute
+- The backlog cleared by itself once the worker was back
+
+## What I'd improve
+
+- Turn on the AKS audit log, to see **who** ran the scale command, not just what happened
+- Run two worker replicas in production, so losing one doesn't stop payments
+- Add a "payment pending too long" alert that catches customer impact from any cause
+- Faster detection in production with metric alerts and 1-minute checks
+
+## Links
+
+- [Northstar repository](https://github.com/haywhyogs/northstar)
+- [Full incident report](https://github.com/haywhyogs/northstar/blob/main/docs/incidents/2026-11-30-payments-worker-down.md)
+- [Runbook: payments worker is down](https://github.com/haywhyogs/northstar/blob/main/docs/runbooks/worker-down.md)

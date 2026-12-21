@@ -21,7 +21,7 @@ export function Projects() {
             Recent infrastructure work
           </h2>
           <p className="mt-4 text-[var(--muted-foreground)] max-w-2xl leading-relaxed">
-            Two systems built and operated on Azure, with full observability
+            Three systems built and operated on Azure, with full observability
             and incident response. Expand each project to view screenshots.
           </p>
         </motion.div>

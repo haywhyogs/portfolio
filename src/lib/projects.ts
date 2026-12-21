@@ -10,6 +10,7 @@ export type Project = {
   tagline: string;
   description: string;
   repoUrl: string;
+  videoUrl?: string;
   techStack: string[];
   highlights: { label: string; value: string }[];
   gallery: ImageRef[];
@@ -17,6 +18,47 @@ export type Project = {
 };
 
 export const projects: Project[] = [
+  {
+    slug: "northstar",
+    title: "Northstar",
+    tagline: "Secure banking workload platform on Azure",
+    description:
+      "An internal developer platform for a fictional bank. Two teams (payments and FX rates) get their namespace, identity, database and Key Vault from one Terraform block, and ship through one shared pipeline with independent review. Proven with a live incident drill: the payments worker was stopped mid-transfer, the alert fired, and the payment completed exactly once.",
+    repoUrl: "https://github.com/haywhyogs/northstar",
+    videoUrl: "https://www.loom.com/share/a102b028f8a245caa23d30d628ff59bd",
+    techStack: [
+      "Azure",
+      "AKS",
+      "Terraform",
+      "GitHub Actions",
+      "Entra ID",
+      "Azure SQL",
+      "Service Bus",
+      "Key Vault",
+      "Azure Monitor",
+      "Kustomize",
+      "Python",
+      "React",
+    ],
+    highlights: [
+      { label: "Teams", value: "2 on one platform" },
+      { label: "Detection", value: "~4 min alert" },
+      { label: "Stored secrets", value: "0" },
+      { label: "Budget", value: "~$10 total" },
+    ],
+    gallery: [
+      {
+        src: "/images/northstar/architecture.png",
+        alt: "Northstar architecture diagram",
+        caption: "Architecture: reviewed delivery into one AKS cluster, private data stores",
+      },
+    ],
+    securityNotes: [
+      "OIDC for the pipeline and workload identity for pods: no stored passwords",
+      "Private endpoints for Azure SQL and Key Vault; no internet access to data",
+      "Independent reviewer on every merge and staging deploy, no bypass",
+    ],
+  },
   {
     slug: "shopflow",
     title: "ShopFlow",

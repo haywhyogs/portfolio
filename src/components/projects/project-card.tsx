@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, ChevronDown, Github } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Github, Play } from "lucide-react";
 import { useState } from "react";
 import { ImageLightbox } from "@/components/lightbox/image-lightbox";
 import type { Project } from "@/lib/projects";
@@ -24,6 +24,19 @@ export function ProjectCard({ project }: { project: Project }) {
         <p className="mt-4 text-[var(--muted-foreground)] leading-relaxed">
           {project.description}
         </p>
+
+        {project.videoUrl && (
+          <div className="mt-5 relative w-full aspect-video rounded-lg overflow-hidden border border-[var(--border)] bg-black">
+            <iframe
+              src={`${project.videoUrl.replace("/share/", "/embed/")}?hide_owner=true&hide_share=true&hide_title=true&hideEmbedTopBar=true`}
+              title={`${project.title} walkthrough video`}
+              loading="lazy"
+              allow="fullscreen; picture-in-picture"
+              allowFullScreen
+              className="absolute inset-0 h-full w-full"
+            />
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-1.5">
           {project.techStack.map((tech) => (
@@ -75,6 +88,19 @@ export function ProjectCard({ project }: { project: Project }) {
             Repository
             <ArrowUpRight className="size-3" />
           </a>
+
+          {project.videoUrl && (
+            <a
+              href={project.videoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--azure)] hover:opacity-80 transition-opacity"
+            >
+              <Play className="size-3.5" />
+              Watch walkthrough
+              <ArrowUpRight className="size-3" />
+            </a>
+          )}
 
           <button
             onClick={() => setGalleryOpen(!galleryOpen)}
